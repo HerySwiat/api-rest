@@ -2,18 +2,32 @@
 
 namespace App\Http\Controllers;
 
+use App\Filters\CustomerFilter;
 use App\Http\Requests\StoreCustomerRequest;
 use App\Http\Requests\UpdateCustomerRequest;
+use App\Http\Resources\CustomerCollection;
+use App\Http\Resources\CustomerResource;
 use App\Models\Customer;
+use Illuminate\Http\Request;
 
 class CustomerController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        //
+        // all(); All registered customers 
+        // paginate(10); pagination with 10 customers per page
+        $filter = new CustomerFilter();
+        $queryItems = $filter->transform($request);
+        $includeInvoices = $request->query('includeInvoices');
+
+        $customers = Customer::where($queryItems);
+        if ($includeInvoices) {
+            $customers->with('invoices');
+        }
+        return new CustomerCollection($customers->paginate()->appends($request->query()));
     }
 
     /**
@@ -30,6 +44,7 @@ class CustomerController extends Controller
     public function store(StoreCustomerRequest $request)
     {
         //
+        return new CustomerResource(Customer::create($request->all()));
     }
 
     /**
@@ -38,6 +53,11 @@ class CustomerController extends Controller
     public function show(Customer $customer)
     {
         //
+        $includeInvoices = request()->query('includeInvoices');
+        if ($includeInvoices) {
+            return new CustomerResource($customer->loadMissing('invoices'));
+        }
+        return new CustomerResource($customer);
     }
 
     /**
@@ -54,6 +74,7 @@ class CustomerController extends Controller
     public function update(UpdateCustomerRequest $request, Customer $customer)
     {
         //
+        $customer->update($request->all());
     }
 
     /**
